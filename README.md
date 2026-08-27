@@ -1,7 +1,7 @@
 <<<<<<< HEAD
-# FPT Smart Parking CV 🚗🏍️
+# Phát hiện chỗ trống đỗ xe 🏍️
 
-Hệ thống thị giác máy tính (Computer Vision) dùng để đếm, nhận diện và định vị chỗ đậu xe tự động cho dự án **FPT Smart Parking**. 
+Hệ thống thị giác máy tính (Computer Vision) dùng để đếm, nhận diện và định vị chỗ đậu xe tự động cho dự án **FPT Parking space detector**. 
 Hệ thống ứng dụng trí tuệ nhân tạo (AI) kết hợp cùng kỹ thuật chiếu phối cảnh (BEV - Bird's Eye View) để giải quyết các thách thức trong thực tế của bãi đỗ xe như: phương tiện bị che khuất, phương tiện đỗ sai quy định và nhiễu tín hiệu từ các vật thể tĩnh (cây xanh, cột điện).
 
 ## 🌟 Các Tính Năng Nổi Bật (Features)
