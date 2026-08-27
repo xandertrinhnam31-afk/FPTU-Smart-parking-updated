@@ -4,7 +4,7 @@
 # =============================================================================
 
 # --- Input / Output Paths ---
-video_path: data/raw_videos/input_video.mp4
+video_path: data/raw_videos/IMG_5252.MOV
 output_video_path: data/outputs/annotated_video.mp4
 # Weights for detection/tracking
 # To use YOLO-Pose for accurate wheel contact points, point `model_path` to your 
