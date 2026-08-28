@@ -1,6 +1,8 @@
 # FPT Smart Parking CV 🚗🏍️
 
-Hệ thống thị giác máy tính (Computer Vision) dùng để đếm, nhận diện và định vị chỗ đậu xe tự động cho dự án **FPT Smart Parking**. 
+# Phát hiện chỗ trống đỗ xe 🏍️
+
+Hệ thống thị giác máy tính (Computer Vision) dùng để đếm, nhận diện và định vị chỗ đậu xe tự động cho dự án **FPT Parking space detector**. 
 Hệ thống ứng dụng trí tuệ nhân tạo (AI) kết hợp cùng kỹ thuật chiếu phối cảnh (BEV - Bird's Eye View) để giải quyết các thách thức trong thực tế của bãi đỗ xe như: phương tiện bị che khuất, phương tiện đỗ sai quy định và nhiễu tín hiệu từ các vật thể tĩnh (cây xanh, cột điện).
 
 ## 🌟 Các Tính Năng Nổi Bật (Features)
@@ -123,3 +125,4 @@ Biểu đồ phân tích sẽ được kết xuất tại: `data/outputs/parking
 1. **Lỗi `ModuleNotFoundError`**: Kiểm tra lại quá trình cài đặt thư viện (`pip install -r requirements.txt`) và đảm bảo môi trường ảo đã được kích hoạt.
 2. **Nhiễu nhận diện khoảng trống tại khu vực tĩnh**: Cập nhật `backend/config.yaml`, tăng giá trị `min_gap_frames` lên `15` hoặc `30` và sử dụng Calibration Tool để định nghĩa lại Vùng loại trừ (Exclusion Zone) tại vị trí đó.
 3. **Hiệu năng xử lý thấp**: Điều chỉnh `config.yaml`, thay đổi `pretrained_model` thành `yolov8n-seg.pt` và giảm `inference_imgsz` xuống `640` để cải thiện tốc độ xử lý.
+
