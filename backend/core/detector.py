@@ -10,6 +10,7 @@ import os
 from typing import Any, Dict, List
 
 import numpy as np
+import torch
 from ultralytics import YOLO
 
 from backend.core.utils import bbox_bottom_center
@@ -23,19 +24,10 @@ class YOLODetector:
         pretrained: str = config.get("pretrained_model", "yolov8n.pt")
 
         if os.path.isfile(model_path):
-            engine_path = model_path.replace(".pt", ".engine")
-            
-            if not os.path.isfile(engine_path):
-                print(f"[INFO] Exporting {model_path} to TensorRT engine...")
-                export_model = YOLO(model_path)
-                export_model.export(format="engine", half=True, workspace=4)
-                
-            if os.path.isfile(engine_path):
-                print(f"[INFO] Loading TensorRT model: {engine_path}")
-                self.model = YOLO(engine_path)
-            else:
-                print(f"[INFO] Loading custom model: {model_path}")
-                self.model = YOLO(model_path)
+            # Load the PyTorch checkpoint directly. TensorRT export is optional
+            # and must not run automatically during every application startup.
+            print(f"[INFO] Loading PyTorch model: {model_path}")
+            self.model = YOLO(model_path)
         else:
             print(f"[WARN] Custom model not found at {model_path}. "
                   f"Falling back to pretrained: {pretrained}")
@@ -44,6 +36,10 @@ class YOLODetector:
         self.conf = float(config.get("confidence_threshold", 0.15))
         self.iou = float(config.get("iou_threshold", 0.7))
         self.imgsz = int(config.get("inference_imgsz", 640))
+        self.device = config.get("device", 0 if torch.cuda.is_available() else "cpu")
+        if isinstance(self.device, str) and self.device.lower() == "cuda":
+            self.device = 0
+        print(f"[INFO] Inference device: {self.device}")
 
         # COCO class IDs we care about
         classes_cfg = config.get("classes", {})
@@ -84,7 +80,7 @@ class YOLODetector:
             iou=self.iou,
             imgsz=self.imgsz,
             classes=self.target_classes,
-            half=True,
+            device=self.device,
             verbose=False,
         )
         return self._parse_results(results)
@@ -106,7 +102,7 @@ class YOLODetector:
             classes=self.target_classes,
             persist=True,       # keep state across calls
             tracker="backend/custom_botsort.yaml", # Robust tracking for occlusion with 10s buffer
-            half=True,
+            device=self.device,
             verbose=False,
         )
         return self._parse_results(results)

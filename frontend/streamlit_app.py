@@ -46,7 +46,7 @@ st.sidebar.header("⚙️ Cài đặt")
 
 video_path = st.sidebar.text_input(
     "Video path",
-    value="data/raw_videos/input_video.mp4",
+    value="data/raw_videos/IMG_5283.MOV",
 )
 model_path = st.sidebar.text_input(
     "Model path",
@@ -70,43 +70,55 @@ if os.path.isfile(config_abs):
 st.header("🚀 Chạy Inference")
 
 col1, col2 = st.columns([1, 3])
-with col1:
-    run_btn = st.button("▶️ Run Inference", type="primary")
+if "inference_running" not in st.session_state:
+    st.session_state.inference_running = False
 
-if run_btn:
+with col1:
+    run_btn = st.button(
+        "▶️ Run Inference",
+        type="primary",
+        disabled=st.session_state.inference_running,
+    )
+
+if run_btn and not st.session_state.inference_running:
+    st.session_state.inference_running = True
     st.info("Đang xử lý video qua Multithreading (Producer-Consumer)...")
-    
+
     # Setup queue
     frame_queue = queue.Queue(maxsize=5)
     config = load_config(config_abs)
-    
+
     # Force don't show_cv2 for Streamlit UI
     config["show_cv2"] = False
-    
+    producer_error = queue.Queue(maxsize=1)
+
     def producer(cfg, q):
         try:
             vp = VideoProcessor(cfg, frame_queue=q)
             vp.process()
-        except Exception as e:
-            print(f"[ERROR] Producer thread failed: {e}")
+        except Exception as exc:
+            producer_error.put(exc)
             q.put(None)
-            
-    # Start producer thread
+
     t = threading.Thread(target=producer, args=(config, frame_queue), daemon=True)
     t.start()
-    
+
     # Streamlit image placeholder
     st_frame = st.empty()
-    
+
     while True:
         frame = frame_queue.get()
         if frame is None:
             break
-        # Convert BGR to RGB for Streamlit
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        st_frame.image(frame_rgb, channels="RGB", use_container_width=True)
-        
-    st.success("✅ Inference hoàn tất!")
+        st_frame.image(frame_rgb, channels="RGB", width="stretch")
+
+    t.join(timeout=1)
+    st.session_state.inference_running = False
+    if not producer_error.empty():
+        st.error(f"Inference failed: {producer_error.get()}")
+    else:
+        st.success("✅ Inference hoàn tất!")
 
 st.divider()
 
@@ -114,7 +126,13 @@ st.divider()
 
 st.header("🎬 Video đã annotate")
 
-output_video = os.path.join(_PROJECT_ROOT, "data", "outputs", "annotated_video.mp4")
+# Read output path from config
+config_abs = os.path.join(_PROJECT_ROOT, config_path)
+if os.path.isfile(config_abs):
+    cfg = load_config(config_abs)
+    output_video = cfg.get("output_video_path", os.path.join(_PROJECT_ROOT, "data", "outputs", "annotated_video.mp4"))
+else:
+    output_video = os.path.join(_PROJECT_ROOT, "data", "outputs", "annotated_video.mp4")
 
 if os.path.isfile(output_video):
     with open(output_video, 'rb') as f:

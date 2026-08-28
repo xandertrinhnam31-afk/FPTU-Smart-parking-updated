@@ -345,15 +345,18 @@ class VideoProcessor:
                 x_off = w_main - mini_w - 20
                 annotated[y_off:y_off+mini_h, x_off:x_off+mini_w] = bev_mini
             
+            # Always write the processed frame to disk. Streamlit also receives
+            # a copy for live preview, but must not bypass video output.
+            if not self.show_cv2:
+                out.write(annotated)
+
             if self.frame_queue is not None:
-                # If queue is full, this will block and throttle the producer
+                # If queue is full, this will block and throttle the producer.
                 self.frame_queue.put(annotated.copy())
             elif self.show_cv2:
                 cv2.imshow("Tracking", annotated)
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     break
-            else:
-                out.write(annotated)
 
             # ── Save one debug screenshot ────────────────────────────
             if not debug_screenshot_saved and processed_count >= 5:
@@ -396,29 +399,58 @@ class VideoProcessor:
 
         cap.stop()
         
-        if self.frame_queue is not None:
-            self.frame_queue.put(None) # Sentinel
-
-        if not self.show_cv2 and self.frame_queue is None:
+        if not self.show_cv2:
+            # Release the asynchronous writer before reading the temp file.
             out.release()
-        elif self.show_cv2:
+        else:
             cv2.destroyAllWindows()
 
         # ── Convert to H.264 for web compatibility ───────────────────
-        if not self.show_cv2 and self.frame_queue is None:
+        if not self.show_cv2:
             print(f"[INFO] Converting video to H.264 for web playback...")
             try:
                 reader = imageio.get_reader(temp_output_path)
-                writer = imageio.get_writer(output_path, fps=fps, codec='libx264')
-                for frame in reader:
-                    writer.append_data(frame)
+                writer = imageio.get_writer(
+                    output_path,
+                    fps=fps,
+                    codec="libx264",
+                    macro_block_size=1,
+                )
+                for encoded_frame in reader:
+                    writer.append_data(encoded_frame)
                 writer.close()
                 reader.close()
                 os.remove(temp_output_path)
                 print(f"[DONE] Annotated video saved to: {output_path}")
-            except Exception as e:
-                print(f"[ERROR] Video conversion failed: {e}")
-                print(f"[INFO] Fallback: Please view the raw video at {temp_output_path}")
+            except Exception as exc:
+                print(f"[WARN] H.264 conversion unavailable ({exc})")
+                # OpenCV fallback still creates a valid MP4 when imageio/FFmpeg
+                # is not installed. This is also suitable for VLC/media players.
+                reader = cv2.VideoCapture(temp_output_path)
+                fallback = cv2.VideoWriter(
+                    output_path,
+                    cv2.VideoWriter_fourcc(*"mp4v"),
+                    fps,
+                    (width, height),
+                )
+                copied_frames = 0
+                while True:
+                    ok, encoded_frame = reader.read()
+                    if not ok:
+                        break
+                    fallback.write(encoded_frame)
+                    copied_frames += 1
+                reader.release()
+                fallback.release()
+                if copied_frames == 0:
+                    raise RuntimeError(
+                        f"No frames available in temporary output: {temp_output_path}"
+                    )
+                os.remove(temp_output_path)
+                print(
+                    f"[DONE] Annotated video saved with OpenCV fallback: {output_path} "
+                    f"({copied_frames} frames)"
+                )
 
         # ── Save metrics ─────────────────────────────────────────────
         if self.save_metrics:

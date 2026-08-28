@@ -4,15 +4,16 @@
 # =============================================================================
 
 # --- Input / Output Paths ---
-video_path: data/raw_videos/IMG_5252.MOV
+video_path: data/raw_videos/IMG_5283.MOV
 output_video_path: data/outputs/annotated_video.mp4
 # Weights for detection/tracking
 # To use YOLO-Pose for accurate wheel contact points, point `model_path` to your 
 # custom-trained Pose model for motorcycles (e.g. models/best-pose.pt).
 # If the model does not support pose or no keypoints are found, it will safely 
 # fallback to bounding box bottom center.
-model_path: "models/best.pt"
-pretrained_model: yolov8x-seg.pt
+model_path: "models/yolov8s.pt"
+pretrained_model: models/yolov8s.pt
+device: 0
 
 # --- Frame Extraction ---
 frame_extract_fps: 1
@@ -22,10 +23,10 @@ confidence_threshold: 0.25
 # Raised NMS IoU so overlapping boxes in dense parking are NOT suppressed
 iou_threshold: 0.7
 # Inference resolution. Lower = faster, higher = better small object detection
-inference_imgsz: 1280
-inference_stride: 1
+inference_imgsz: 640
+inference_stride: 3
 # Maximum number of frames to process (useful for quick demos). Set to 0 to process all.
-max_frames: 3600
+max_frames: 3500
 show_cv2: false
 
 # COCO class IDs used by YOLOv8 pretrained model
