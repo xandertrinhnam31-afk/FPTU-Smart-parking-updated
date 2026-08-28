@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Phát hiện chỗ trống đỗ xe 🏍️
 
 Hệ thống thị giác máy tính (Computer Vision) dùng để đếm, nhận diện và định vị chỗ đậu xe tự động cho dự án **FPT Parking space detector**. 
@@ -126,4 +126,4 @@ Biểu đồ phân tích sẽ được kết xuất tại: `data/outputs/parking
 3. **Hiệu năng xử lý thấp**: Điều chỉnh `config.yaml`, thay đổi `pretrained_model` thành `yolov8n-seg.pt` và giảm `inference_imgsz` xuống `640` để cải thiện tốc độ xử lý.
 =======
 # Parking-space-detector---FPTU
->>>>>>> 7bbbd333ee8eb1130d4d8191bd0da2a7dcd459b4
+
